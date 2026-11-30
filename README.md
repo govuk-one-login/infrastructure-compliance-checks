@@ -27,6 +27,7 @@ jobs:
     permissions:
       contents: read
       security-events: write # required to upload the SARIF results
+      actions: read          # recommended so the OSV-Scanner SARIF upload works
     steps:
       - name: Checkout
         uses: actions/checkout@v7

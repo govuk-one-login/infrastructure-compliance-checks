@@ -1,5 +1,8 @@
 name: Run Custom Checkov Policies
-description: Runs Custom Checkov Policies on SAM/CloudFormation templates
+description: >-
+  Runs Custom Checkov Policies on SAM/CloudFormation templates (config checks)
+  and OSV-Scanner over the repository (known CVEs in dependencies, container
+  images and GitHub Actions workflow action versions).
 
 inputs:
   framework:
@@ -63,3 +66,20 @@ runs:
       with:
         sarif_file: results-${{ github.run_id }}.sarif
         category: infrastructure-compliance-checks
+
+    - name: Run OSV-Scanner
+      if: ${{ !cancelled() }}
+      uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+      with:
+        scan-args: |-
+          --format=sarif
+          --output-file=osv-results.sarif
+          --recursive
+          ./
+
+    - name: Upload OSV SARIF results
+      if: ${{ !cancelled() && hashFiles('osv-results.sarif') != '' }}
+      uses: github/codeql-action/upload-sarif@1c5b675653bb5c22dbe9b12b556ec555138e09fd # v4.38.1
+      with:
+        sarif_file: osv-results.sarif
+        category: infrastructure-compliance-checks-sca
