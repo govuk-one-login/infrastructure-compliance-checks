@@ -1,0 +1,28 @@
+# Example OSV-Scanner suppression file.
+#
+# Copy this to the root of your application repository as `osv-scanner.toml`.
+# The osv-scanner-pr.yml reusable workflow picks it up automatically.
+#
+# Policy (mirrors the Checkov inline-suppression sign-off process):
+#   * every suppression MUST have a `reason`;
+#   * every suppression SHOULD have an expiry (`ignoreUntil` /
+#     `effectiveUntil`) so it is re-reviewed rather than living forever;
+#   * security must review and sign off each entry - record who and when in
+#     the `reason`.
+
+# Preferred: suppress a single advisory by ID, with an expiry date.
+[[IgnoredVulns]]
+id = "GHSA-xxxx-xxxx-xxxx"      # advisory or CVE ID taken from the finding
+ignoreUntil = 2027-01-01        # forces annual re-evaluation of the suppression
+reason = "No fixed release yet; not reachable from our code. Sign-off: <name>, <date>."
+
+# Alternative: ignore every advisory for a specific package/version. Use
+# sparingly - prefer the per-ID IgnoredVulns entry above so new, unrelated
+# advisories for the same package are still surfaced.
+# [[PackageOverrides]]
+# name = "example-package"
+# version = "1.2.3"
+# ecosystem = "PyPI"
+# ignore = true
+# effectiveUntil = 2027-01-01
+# reason = "Transitive dependency, upstream fix pending. Sign-off: <name>, <date>."

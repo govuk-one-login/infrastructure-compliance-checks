@@ -1,8 +1,9 @@
 name: Run Custom Checkov Policies
 description: >-
-  Runs Custom Checkov Policies on SAM/CloudFormation templates (config checks)
-  and OSV-Scanner over the repository (known CVEs in dependencies, container
-  images and GitHub Actions workflow action versions).
+  Runs Custom Checkov Policies on SAM/CloudFormation templates (config checks),
+  cfn-lint's deprecated Lambda runtime rules, an end-of-life check for
+  python-version in workflows and actions, and OSV-Scanner over the repository
+  (known CVEs in dependency lockfiles).
 
 inputs:
   framework:
@@ -33,7 +34,6 @@ runs:
       run: ${{ github.action_path }}/../../.github/scripts/get-changed-files.sh
 
     - name: Setup Python
-      if: ${{ steps.changed-files.outputs.changed == 'true' }}
       uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: '3.12' # This is the latest version of Python supported by Checkov
@@ -66,6 +66,26 @@ runs:
       with:
         sarif_file: results-${{ github.run_id }}.sarif
         category: infrastructure-compliance-checks
+
+    # Fails if any template uses a Lambda runtime AWS has deprecated. Scans every
+    # template, not just changed ones, because runtimes are deprecated over time.
+    - name: Check for deprecated Lambda runtimes
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        pip install cfn-lint==1.61.0
+        cfn-lint --ignore-checks E W I \
+          --mandatory-checks E2531 W2531 E2533 \
+          --non-zero-exit-code warning \
+          --ignore-templates 'node_modules/**' '.aws-sam/**' \
+          -- '**/*.yaml' '**/*.yml'
+
+    # Fails if any workflow or composite action sets a python-version that has
+    # passed its end-of-life date.
+    - name: Check for end-of-life Python versions
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: ${{ github.action_path }}/../../.github/scripts/check-python-eol.sh
 
     - name: Run OSV-Scanner
       if: ${{ !cancelled() }}
